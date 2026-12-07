@@ -1,52 +1,53 @@
 package com.example.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assistant
-import androidx.compose.material.icons.filled.BubbleChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,452 +56,536 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.R
-import com.example.data.MayaSettings
-import com.example.data.PersonalMemory
-import com.example.ui.theme.CyberBlue
+import com.example.model.MayaSettings
+import com.example.model.MemoryItem
+import com.example.model.VoiceEngineMode
 import com.example.ui.theme.CyberBorder
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.CyberDanger
+import com.example.ui.theme.CyberDeep
 import com.example.ui.theme.CyberEmerald
 import com.example.ui.theme.CyberSurface
 import com.example.ui.theme.CyberSurfaceElevated
+import com.example.ui.theme.CyberTextMuted
 import com.example.ui.theme.CyberTextPrimary
 import com.example.ui.theme.CyberTextSecondary
+import com.example.ui.theme.CyberTurquoise
 import com.example.ui.theme.CyberVoid
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MayaSettingsSheet(
+fun MayaSettingsOverlay(
     settings: MayaSettings,
-    memories: List<PersonalMemory>,
+    memories: List<MemoryItem>,
     isOverlayRunning: Boolean,
-    isExportingZip: Boolean,
-    onDismiss: () -> Unit,
-    onPickPhoto: () -> Unit,
-    onResetPhoto: () -> Unit,
-    onSaveKeys: (geminiKey: String, elevenLabsKey: String, voiceId: String, wakeWords: String) -> Unit,
+    onClose: () -> Unit,
+    onPickAvatarPhoto: () -> Unit,
+    onResetAvatar: () -> Unit,
+    onSaveGeminiKey: (String) -> Unit,
+    onSaveVoiceSettings: (String, String, VoiceEngineMode) -> Unit,
+    onTestVoice: () -> Unit,
     onAddMemory: (String) -> Unit,
     onDeleteMemory: (String) -> Unit,
     onOpenDefaultAssistantSettings: () -> Unit,
-    onToggleFloatingOrb: () -> Unit,
-    onExportGitHubZip: () -> Unit
+    onToggleOverlayOrb: (Boolean) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    BackHandler(onBack = onClose)
 
-    var geminiKey by remember(settings.geminiApiKey) { mutableStateOf(settings.geminiApiKey) }
-    var elevenKey by remember(settings.elevenLabsApiKey) { mutableStateOf(settings.elevenLabsApiKey) }
-    var voiceId by remember(settings.elevenLabsVoiceId) { mutableStateOf(settings.elevenLabsVoiceId) }
-    var wakeWords by remember(settings.wakeWordsRaw) { mutableStateOf(settings.wakeWordsRaw) }
-    var newMemoryText by remember { mutableStateOf("") }
+    var geminiInput by remember(settings.geminiApiKey) { mutableStateOf(settings.geminiApiKey) }
     var showGeminiKey by remember { mutableStateOf(false) }
-    var showElevenKey by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = CyberSurface,
-        contentColor = CyberTextPrimary,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    var elevenKeyInput by remember(settings.elevenLabsApiKey) { mutableStateOf(settings.elevenLabsApiKey) }
+    var showElevenKey by remember { mutableStateOf(false) }
+    var voiceIdInput by remember(settings.elevenLabsVoiceId) { mutableStateOf(settings.elevenLabsVoiceId) }
+    var selectedEngine by remember(settings.voiceEngineMode) { mutableStateOf(settings.voiceEngineMode) }
+
+    var newMemoryInput by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CyberVoid)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
-        Column(
+        // Header bar
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .background(CyberDeep)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Column {
                 Text(
                     text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = CyberCyan
                 )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("close_settings_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = CyberTextSecondary
-                    )
-                }
-            }
-
-            HorizontalDivider(color = CyberBorder)
-
-            // Section 1: Avatar / Photo Picker
-            SectionHeader(text = stringResource(R.string.settings_section_avatar))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(CyberSurfaceElevated)
-                    .border(1.dp, CyberBorder, RoundedCornerShape(16.dp))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val context = LocalContext.current
-                val customFile = settings.avatarPath?.let { File(it) }?.takeIf { it.exists() }
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, CyberCyan, CircleShape)
-                        .background(CyberVoid)
-                ) {
-                    if (customFile != null) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(customFile)
-                                .memoryCacheKey("preview_avatar_${settings.avatarVersion}")
-                                .build(),
-                            contentDescription = stringResource(R.string.orb_cd),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_maya_avatar_1796641096488),
-                            contentDescription = stringResource(R.string.orb_cd),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Button(
-                        onClick = onPickPhoto,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("pick_avatar_button"),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CyberCyan.copy(alpha = 0.16f),
-                            contentColor = CyberCyan
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.settings_pick_photo), style = MaterialTheme.typography.titleMedium)
-                    }
-
-                    if (customFile != null) {
-                        OutlinedButton(
-                            onClick = onResetPhoto,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(40.dp)
-                                .testTag("reset_avatar_button"),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, CyberBorder),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = CyberTextSecondary)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.settings_reset_photo), color = CyberTextSecondary)
-                        }
-                    }
-                }
-            }
-
-            // Section 2: API Keys & Personality
-            SectionHeader(text = stringResource(R.string.settings_section_keys))
-
-            CyberTextField(
-                value = geminiKey,
-                onValueChange = { geminiKey = it },
-                label = stringResource(R.string.settings_gemini_key_label),
-                placeholder = stringResource(R.string.settings_gemini_key_hint),
-                isSecret = !showGeminiKey,
-                leadingIcon = { Icon(Icons.Default.Key, contentDescription = null, tint = CyberCyan) },
-                trailingIcon = {
-                    IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
-                        Icon(
-                            imageVector = if (showGeminiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = "Toggle visibility",
-                            tint = CyberTextSecondary
-                        )
-                    }
-                },
-                testTag = "gemini_key_input"
-            )
-
-            CyberTextField(
-                value = elevenKey,
-                onValueChange = { elevenKey = it },
-                label = stringResource(R.string.settings_elevenlabs_key_label),
-                placeholder = stringResource(R.string.settings_elevenlabs_key_hint),
-                isSecret = !showElevenKey,
-                leadingIcon = { Icon(Icons.Default.RecordVoiceOver, contentDescription = null, tint = CyberCyan) },
-                trailingIcon = {
-                    IconButton(onClick = { showElevenKey = !showElevenKey }) {
-                        Icon(
-                            imageVector = if (showElevenKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = "Toggle visibility",
-                            tint = CyberTextSecondary
-                        )
-                    }
-                },
-                testTag = "elevenlabs_key_input"
-            )
-
-            CyberTextField(
-                value = voiceId,
-                onValueChange = { voiceId = it },
-                label = stringResource(R.string.settings_voice_id_label),
-                placeholder = stringResource(R.string.settings_voice_id_hint),
-                isSecret = false,
-                testTag = "voice_id_input"
-            )
-
-            CyberTextField(
-                value = wakeWords,
-                onValueChange = { wakeWords = it },
-                label = stringResource(R.string.settings_wake_word_label),
-                placeholder = stringResource(R.string.settings_wake_word_hint),
-                isSecret = false,
-                testTag = "wake_word_input"
-            )
-
-            Button(
-                onClick = { onSaveKeys(geminiKey, elevenKey, voiceId, wakeWords) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("save_settings_button"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CyberCyan,
-                    contentColor = CyberVoid
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.settings_save), style = MaterialTheme.typography.labelLarge)
-            }
-
-            HorizontalDivider(color = CyberBorder)
-
-            // Section 3: Saved Memories (Personal Memory Vault)
-            SectionHeader(text = stringResource(R.string.settings_section_memories))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = newMemoryText,
-                    onValueChange = { newMemoryText = it },
-                    placeholder = {
-                        Text(
-                            stringResource(R.string.settings_add_memory_hint),
-                            color = CyberTextSecondary.copy(alpha = 0.55f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = CyberEmerald,
-                        unfocusedBorderColor = CyberBorder,
-                        focusedTextColor = CyberTextPrimary,
-                        unfocusedTextColor = CyberTextPrimary,
-                        cursorColor = CyberEmerald,
-                        focusedContainerColor = CyberVoid.copy(alpha = 0.85f),
-                        unfocusedContainerColor = CyberVoid.copy(alpha = 0.65f)
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("add_memory_input")
-                )
-
-                Button(
-                    onClick = {
-                        if (newMemoryText.isNotBlank()) {
-                            onAddMemory(newMemoryText)
-                            newMemoryText = ""
-                        }
-                    },
-                    modifier = Modifier
-                        .height(52.dp)
-                        .testTag("add_memory_button"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CyberEmerald.copy(alpha = 0.22f),
-                        contentColor = CyberEmerald
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.settings_add_memory_btn))
-                }
-            }
-
-            if (memories.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.settings_no_memories),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = CyberTextSecondary
+                    text = "API Keys • वॉइस इंजन • मेमोरी • ओवरले",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CyberTextMuted
                 )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    memories.forEach { mem ->
-                        Row(
+            }
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(CyberSurface)
+                    .testTag("close_settings_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "सेटिंग्स बंद करें",
+                    tint = CyberTextPrimary
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // 1. Maya Orb Avatar Photo
+            SettingsSectionCard(
+                title = "माया अवतार फ़ोटो (MayaCyberOrb)",
+                icon = Icons.Filled.PhotoCamera
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .border(2.dp, CyberCyan, CircleShape)
+                    ) {
+                        val hasCustom = settings.customAvatarPath.isNotBlank() &&
+                            File(settings.customAvatarPath).exists()
+                        if (hasCustom) {
+                            AsyncImage(
+                                model = File(settings.customAvatarPath),
+                                contentDescription = "माया अवतार",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_maya_avatar_1796648135637),
+                                contentDescription = "डिफ़ॉल्ट माया अवतार",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onPickAvatarPhoto,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CyberCyan,
+                                contentColor = CyberVoid
+                            ),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CyberSurfaceElevated)
-                                .border(1.dp, CyberEmerald.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .weight(1f)
+                                .testTag("change_avatar_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Psychology,
-                                contentDescription = null,
-                                tint = CyberEmerald,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = mem.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = CyberTextPrimary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = { onDeleteMemory(mem.id) },
-                                modifier = Modifier.size(36.dp)
+                            Text("फ़ोटो बदलें", fontWeight = FontWeight.Bold)
+                        }
+                        if (settings.customAvatarPath.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = onResetAvatar,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, CyberBorder)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteOutline,
-                                    contentDescription = "Delete memory",
-                                    tint = CyberDanger.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Text("रीसेट", color = CyberTextSecondary)
                             }
                         }
                     }
                 }
             }
 
-            HorizontalDivider(color = CyberBorder)
-
-            // Section 4: Android System Permissions & GitHub Export
-            SectionHeader(text = stringResource(R.string.settings_section_system))
-
-            OutlinedButton(
-                onClick = onOpenDefaultAssistantSettings,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("default_assistant_button"),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CyberCyan.copy(alpha = 0.55f)),
-                shape = RoundedCornerShape(14.dp)
+            // 2. Gemini API Settings
+            SettingsSectionCard(
+                title = "Gemini API सेटिंग्स (वैकल्पिक)",
+                icon = Icons.Filled.Key
             ) {
-                Icon(Icons.Default.Assistant, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.settings_default_assistant),
-                    color = CyberTextPrimary,
-                    style = MaterialTheme.typography.bodyMedium
+                    text = if (settings.geminiApiKey.isNotBlank()) {
+                        "स्थिति: Gemini Key सेव है (ऑनलाइन AI + ऑफ़लाइन कोर सक्रिय)"
+                    } else {
+                        "स्थिति: ऑफ़लाइन-फ़र्स्ट मोड (बिना Key के भी माया के सभी लोकल कमांड चलेंगे)"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (settings.geminiApiKey.isNotBlank()) CyberEmerald else CyberTurquoise
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                CyberTextField(
+                    value = geminiInput,
+                    onValueChange = { geminiInput = it },
+                    label = "Gemini API Key (gemini-2.5-flash)",
+                    isSecret = !showGeminiKey,
+                    trailingIcon = {
+                        IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
+                            Icon(
+                                imageVector = if (showGeminiKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = "Key दिखाएं/छिपाएं",
+                                tint = CyberCyan
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("gemini_api_key_input")
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { onSaveGeminiKey(geminiInput) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CyberCyan,
+                            contentColor = CyberVoid
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("save_gemini_key_button")
+                    ) {
+                        Text("सेव करें", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            geminiInput = ""
+                            onSaveGeminiKey("")
+                        },
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CyberDanger.copy(alpha = 0.6f)),
+                        modifier = Modifier.testTag("clear_gemini_key_button")
+                    ) {
+                        Text("क्लियर", color = CyberDanger)
+                    }
+                }
             }
 
-            Button(
-                onClick = onToggleFloatingOrb,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("floating_orb_button"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isOverlayRunning) CyberDanger.copy(alpha = 0.22f) else CyberEmerald.copy(alpha = 0.18f),
-                    contentColor = if (isOverlayRunning) CyberDanger else CyberEmerald
-                ),
-                shape = RoundedCornerShape(14.dp)
+            // 3. ElevenLabs Voice API & Mobile TTS Settings
+            SettingsSectionCard(
+                title = "ElevenLabs व मोबाइल वॉइस (TTS/STT)",
+                icon = Icons.Filled.RecordVoiceOver
             ) {
-                Icon(Icons.Default.BubbleChart, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(
-                        if (isOverlayRunning) R.string.settings_floating_orb_stop
-                        else R.string.settings_floating_orb_enable
-                    ),
-                    style = MaterialTheme.typography.bodyMedium
+                CyberTextField(
+                    value = elevenKeyInput,
+                    onValueChange = { elevenKeyInput = it },
+                    label = "ElevenLabs API Key",
+                    isSecret = !showElevenKey,
+                    trailingIcon = {
+                        IconButton(onClick = { showElevenKey = !showElevenKey }) {
+                            Icon(
+                                imageVector = if (showElevenKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = "ElevenLabs Key दिखाएं/छिपाएं",
+                                tint = CyberCyan
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("elevenlabs_key_input")
                 )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                CyberTextField(
+                    value = voiceIdInput,
+                    onValueChange = { voiceIdInput = it },
+                    label = "Female Voice ID",
+                    isSecret = false,
+                    modifier = Modifier.testTag("elevenlabs_voice_id_input")
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "वॉइस इंजन चुनें:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = CyberTextSecondary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+
+                VoiceEngineMode.entries.forEach { mode ->
+                    val selected = selectedEngine == mode
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) CyberSurfaceElevated else CyberDeep)
+                            .border(
+                                1.dp,
+                                if (selected) CyberCyan.copy(alpha = 0.65f) else CyberBorder,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable { selectedEngine = mode }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .testTag("voice_mode_${mode.name}")
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { selectedEngine = mode },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = CyberCyan,
+                                unselectedColor = CyberTextMuted
+                            )
+                        )
+                        Text(
+                            text = mode.labelHi,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (selected) CyberTextPrimary else CyberTextSecondary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            onSaveVoiceSettings(elevenKeyInput, voiceIdInput, selectedEngine)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CyberCyan,
+                            contentColor = CyberVoid
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("save_voice_settings_button")
+                    ) {
+                        Text("वॉइस सेव करें", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onSaveVoiceSettings(elevenKeyInput, voiceIdInput, selectedEngine)
+                            onTestVoice()
+                        },
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CyberCyan.copy(alpha = 0.6f)),
+                        modifier = Modifier.testTag("test_voice_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = null,
+                            tint = CyberCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("टेस्ट", color = CyberCyan)
+                    }
+                }
             }
 
-            Button(
-                onClick = onExportGitHubZip,
-                enabled = !isExportingZip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("export_zip_button"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CyberBlue.copy(alpha = 0.28f),
-                    contentColor = CyberTextPrimary
-                ),
-                shape = RoundedCornerShape(14.dp)
+            // 4. Saved Memories
+            SettingsSectionCard(
+                title = "Saved Memories (स्थायी मेमोरी)",
+                icon = Icons.Filled.Memory
             ) {
-                if (isExportingZip) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = CyberCyan,
-                        strokeWidth = 2.dp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CyberTextField(
+                        value = newMemoryInput,
+                        onValueChange = { newMemoryInput = it },
+                        label = "नई याद जोड़ें (जैसे: मेरा लकी नंबर 7 है)",
+                        isSecret = false,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("new_memory_input")
+                    )
+                    IconButton(
+                        onClick = {
+                            if (newMemoryInput.isNotBlank()) {
+                                onAddMemory(newMemoryInput)
+                                newMemoryInput = ""
+                            }
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(CyberCyan)
+                            .testTag("add_memory_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = "मेमोरी जोड़ें",
+                            tint = CyberVoid
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                if (memories.isEmpty()) {
+                    Text(
+                        text = "अभी कोई मेमोरी नहीं जोड़ी गई है।",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CyberTextMuted
                     )
                 } else {
-                    Icon(Icons.Default.Download, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(20.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        memories.forEach { item ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(CyberDeep)
+                                    .border(1.dp, CyberBorder, RoundedCornerShape(10.dp))
+                                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)
+                            ) {
+                                Text(
+                                    text = item.text,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = CyberTextPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = { onDeleteMemory(item.id) },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.DeleteOutline,
+                                        contentDescription = "मेमोरी हटाएं",
+                                        tint = CyberTextMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.settings_export_zip),
-                    style = MaterialTheme.typography.bodyMedium
-                )
             }
 
-            Text(
-                text = "Package ID: com.akshay.maya.cyberorb • Zero Firebase • Local Offline-First",
-                style = MaterialTheme.typography.labelSmall,
-                color = CyberTextSecondary.copy(alpha = 0.7f),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
+            // 5. Default Assistant & Floating Mini-Orb Overlay
+            SettingsSectionCard(
+                title = "सिस्टम असिस्टेंट व फ्लोटिंग मिनी-ऑर्ब",
+                icon = Icons.Filled.PictureInPictureAlt
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CyberDeep)
+                        .border(1.dp, CyberBorder, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Floating Mini-Orb (OverlayService)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CyberTextPrimary
+                        )
+                        Text(
+                            text = "अन्य ऐप्स के ऊपर चमकता हुआ मिनी माया ऑर्ब दिखाएं",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CyberTextSecondary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = isOverlayRunning,
+                        onCheckedChange = onToggleOverlayOrb,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = CyberVoid,
+                            checkedTrackColor = CyberCyan,
+                            uncheckedThumbColor = CyberTextSecondary,
+                            uncheckedTrackColor = CyberSurfaceElevated
+                        ),
+                        modifier = Modifier.testTag("overlay_orb_switch")
+                    )
+                }
 
-            Spacer(Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedButton(
+                    onClick = onOpenDefaultAssistantSettings,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, CyberCyan.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("default_assistant_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Assistant,
+                        contentDescription = null,
+                        tint = CyberCyan,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Default Assistant (ASSIST) सेट करें",
+                        color = CyberCyan,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = CyberCyan
-    )
+private fun SettingsSectionCard(
+    title: String,
+    icon: ImageVector,
+    content: @Composable () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(CyberSurface)
+            .border(1.dp, CyberCyan.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
+            .padding(14.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(bottom = 10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = CyberCyan,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = CyberTextPrimary
+            )
+        }
+        content()
+    }
 }
 
 @Composable
@@ -508,35 +593,32 @@ private fun CyberTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    placeholder: String,
     isSecret: Boolean,
-    testTag: String,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null
+    trailingIcon: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, style = MaterialTheme.typography.bodyMedium) },
-        placeholder = { Text(placeholder, color = CyberTextSecondary.copy(alpha = 0.55f), style = MaterialTheme.typography.bodyMedium) },
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = CyberTextSecondary
+            )
+        },
         singleLine = true,
         visualTransformation = if (isSecret) PasswordVisualTransformation() else VisualTransformation.None,
-        leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
-        shape = RoundedCornerShape(12.dp),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = CyberTextPrimary),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = CyberCyan,
             unfocusedBorderColor = CyberBorder,
-            focusedLabelColor = CyberCyan,
-            unfocusedLabelColor = CyberTextSecondary,
-            focusedTextColor = CyberTextPrimary,
-            unfocusedTextColor = CyberTextPrimary,
-            cursorColor = CyberCyan,
-            focusedContainerColor = CyberVoid.copy(alpha = 0.85f),
-            unfocusedContainerColor = CyberVoid.copy(alpha = 0.65f)
+            focusedContainerColor = CyberDeep,
+            unfocusedContainerColor = CyberDeep,
+            cursorColor = CyberCyan
         ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(testTag)
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.fillMaxWidth()
     )
 }
