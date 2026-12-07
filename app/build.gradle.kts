@@ -1,7 +1,9 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
+  // alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
+  // No Firebase / Google Services plugin — Maya runs 100% local + optional user REST API keys
 }
 
 android {
@@ -9,7 +11,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.akshay.maya.cyberorb"
+    applicationId = "com.akshay.maya.cyberorb2026"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -74,7 +76,8 @@ secrets {
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
 }
 
-// Zero Firebase: all Firebase, Room, and unused dependencies are commented out for a clean, lean APK.
+// Some unused dependencies are commented out below instead of being removed.
+// This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   // implementation(platform(libs.firebase.bom))
