@@ -3,35 +3,34 @@ package com.example.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 
 private val MayaDarkColorScheme = darkColorScheme(
     primary = CyberCyan,
     onPrimary = CyberVoid,
-    primaryContainer = Color(0xFF0A2438),
-    onPrimaryContainer = CyberCyan,
-    secondary = CyberBlue,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFF102044),
+    primaryContainer = CyberSurfaceElevated,
+    onPrimaryContainer = CyberTextPrimary,
+    secondary = CyberTurquoise,
+    onSecondary = CyberVoid,
+    secondaryContainer = CyberSurface,
     onSecondaryContainer = CyberTextPrimary,
-    tertiary = CyberEmerald,
-    onTertiary = CyberVoid,
+    tertiary = CyberBlue,
+    onTertiary = CyberTextPrimary,
     background = CyberVoid,
     onBackground = CyberTextPrimary,
-    surface = CyberSurface,
+    surface = CyberDeep,
     onSurface = CyberTextPrimary,
-    surfaceVariant = CyberSurfaceElevated,
+    surfaceVariant = CyberSurface,
     onSurfaceVariant = CyberTextSecondary,
     outline = CyberBorder,
     error = CyberDanger,
-    onError = Color.White
+    onError = CyberTextPrimary
 )
 
 @Composable
 fun MayaTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = MayaDarkColorScheme,
-        typography = Typography,
+        typography = MayaTypography,
         content = content
     )
 }
