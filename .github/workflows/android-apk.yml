@@ -1,4 +1,5 @@
-# Build-ID: 1796645286886
+# Build-ID: 1796651460263
+# Package-ID: com.mayaa.ssistant
 name: Build Android APK
 
 on:
@@ -25,10 +26,45 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Patch AndroidManifest android:exported
+      - name: Set Unique applicationId & Patch AndroidManifest
         run: |
           python3 - << 'PYEOF'
           import os, re, xml.etree.ElementTree as ET
+
+          APP_ID = "com.mayaa.ssistant"
+          for candidate in ("app/build.gradle", "app/build.gradle.kts"):
+              if not os.path.isfile(candidate):
+                  continue
+              with open(candidate, "r", encoding="utf-8") as fh:
+                  lines = fh.readlines()
+              out = []
+              replaced = False
+              for line in lines:
+                  stripped = line.lstrip()
+                  if stripped.startswith("applicationId") and (len(stripped) == 13 or stripped[13] in (" ", "=", chr(9))):
+                      indent = line[:len(line) - len(stripped)]
+                      if candidate.endswith(".kts") or "=" in stripped.split("//")[0]:
+                          out.append(indent + 'applicationId = "' + APP_ID + '"' + chr(10))
+                      else:
+                          out.append(indent + 'applicationId "' + APP_ID + '"' + chr(10))
+                      replaced = True
+                  else:
+                      out.append(line)
+              if not replaced:
+                  new_out = []
+                  for line in out:
+                      new_out.append(line)
+                      if not replaced and "defaultConfig" in line and "{" in line:
+                          indent = line[:len(line) - len(line.lstrip())] + "    "
+                          if candidate.endswith(".kts"):
+                              new_out.append(indent + 'applicationId = "' + APP_ID + '"' + chr(10))
+                          else:
+                              new_out.append(indent + 'applicationId "' + APP_ID + '"' + chr(10))
+                          replaced = True
+                  out = new_out
+              with open(candidate, "w", encoding="utf-8") as fh:
+                  fh.writelines(out)
+              print("Updated applicationId -> " + APP_ID + " in " + candidate)
 
           ANDROID_NS = "http://schemas.android.com/apk/res/android"
           EXPORTED_ATTR = "{" + ANDROID_NS + "}exported"
