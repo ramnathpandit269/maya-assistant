@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/maya_orb_icon_1796641096778"
+        android:drawable="@drawable/img_maya_launcher_1796648135336"
         android:gravity="center" />
 </layer-list>
