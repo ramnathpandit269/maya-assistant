@@ -1,0 +1,6 @@
+{
+  "name": "Maya",
+  "description": "Ultra-clean Cyber Orb AI Voice Assistant with audio-reactive avatar, Live Talk, Wake Word, floating mini-orb overlay, Hindi/English voice commands, and GitHub Actions APK export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
